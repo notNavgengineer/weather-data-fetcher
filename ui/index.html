@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WEATHER.API // AWS Lambda + API Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <main class="container">
+    <header class="hero brutal-box bg-yellow">
+      <div class="hero-top">
+        <span class="tag tag-black">AWS SERVERLESS INTERNSHIP</span>
+        <div class="endpoint-actions">
+          <button id="sfxToggleBtn" type="button" class="btn-mini bg-white" aria-pressed="true">
+            🔊 SFX: ON
+          </button>
+          <span class="tag tag-mint pulse-dot">LIVE API READY</span>
+        </div>
+      </div>
+      <h1>WEATHER DATA FETCHER</h1>
+      <p class="subtitle">
+        Real-time weather via <strong>Amazon API Gateway</strong> &amp; <strong>AWS Lambda (Python 3.12)</strong> — instant JSON inspector.
+      </p>
+    </header>
+
+    <section class="brutal-box bg-white controls-card">
+      <div class="field-group">
+        <div class="label-row">
+          <label for="apiUrl">API ENDPOINT URL</label>
+          <div class="endpoint-actions">
+            <button id="useLiveBtn" type="button" class="btn-mini bg-mint">USE AWS LIVE</button>
+            <button id="useLocalBtn" type="button" class="btn-mini bg-sky">USE LOCAL</button>
+          </div>
+        </div>
+        <input
+          id="apiUrl"
+          type="url"
+          placeholder="https://your-api-id.execute-api.eu-north-1.amazonaws.com/weather"
+        />
+      </div>
+
+      <form id="weatherForm" class="search-row">
+        <div class="field-group grow">
+          <label for="cityInput">CITY NAME</label>
+          <input id="cityInput" type="text" placeholder="e.g. Delhi, Mumbai, London..." value="Delhi" required />
+        </div>
+        <div class="field-group">
+          <label for="unitsSelect">UNITS</label>
+          <select id="unitsSelect">
+            <option value="metric" selected>METRIC (°C)</option>
+            <option value="imperial">IMPERIAL (°F)</option>
+          </select>
+        </div>
+        <button id="fetchBtn" type="submit" class="btn-brutal bg-coral">
+          FETCH WEATHER →
+        </button>
+      </form>
+
+      <div class="quick-cities">
+        <span class="quick-label">QUICK TEST:</span>
+        <button type="button" class="chip" data-city="Delhi">DELHI</button>
+        <button type="button" class="chip" data-city="Mumbai">MUMBAI</button>
+        <button type="button" class="chip" data-city="Bengaluru">BENGALURU</button>
+        <button type="button" class="chip" data-city="London">LONDON</button>
+        <button type="button" class="chip" data-city="Tokyo">TOKYO</button>
+        <button id="refreshBtn" type="button" class="chip chip-outline" title="Bypass browser cache and hit AWS">
+          ↻ FORCE LIVE
+        </button>
+      </div>
+    </section>
+
+    <section id="statusBar" class="status-bar hidden">
+      <span id="statusBadge" class="stamp">--</span>
+      <span id="latencyText" class="stamp bg-white">LATENCY: -- ms</span>
+      <span id="cacheText" class="stamp bg-sky">CACHE: --</span>
+    </section>
+
+    <section id="loadingCard" class="brutal-box bg-white loading-card hidden">
+      <div class="loading-bar-wrap">
+        <div class="loading-bar"></div>
+      </div>
+      <p class="loading-text">CALLING API GATEWAY → LAMBDA → OPENWEATHERMAP...</p>
+    </section>
+
+    <section id="errorBox" class="brutal-box bg-coral error-card hidden"></section>
+
+    <section id="weatherCard" class="brutal-box bg-white weather-card hidden">
+      <div class="weather-header">
+        <div>
+          <span class="tag tag-black" id="countryTag">--</span>
+          <h2 id="cityTitle">--</h2>
+          <p id="conditionText" class="condition">--</p>
+        </div>
+        <div class="temp-block brutal-sub bg-yellow">
+          <img id="weatherIcon" alt="Weather icon" class="weather-icon hidden" />
+          <span id="currentTemp" class="temp-value">--</span>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric bg-mint">
+          <span class="metric-label">FEELS LIKE</span>
+          <strong id="feelsLike">--</strong>
+        </div>
+        <div class="metric bg-sky">
+          <span class="metric-label">HUMIDITY</span>
+          <strong id="humidity">--</strong>
+        </div>
+        <div class="metric bg-yellow">
+          <span class="metric-label">WIND SPEED</span>
+          <strong id="windSpeed">--</strong>
+        </div>
+        <div class="metric bg-lilac">
+          <span class="metric-label">PRESSURE</span>
+          <strong id="pressure">--</strong>
+        </div>
+        <div class="metric bg-white">
+          <span class="metric-label">VISIBILITY</span>
+          <strong id="visibility">--</strong>
+        </div>
+        <div class="metric bg-white">
+          <span class="metric-label">COORDINATES</span>
+          <strong id="coords">--</strong>
+        </div>
+      </div>
+
+      <footer class="weather-footer">
+        <span id="timestampText">UPDATED: --</span>
+        <span id="sourceText">SOURCE: --</span>
+      </footer>
+    </section>
+
+    <section id="jsonCard" class="brutal-box bg-dark json-card hidden">
+      <div class="json-header">
+        <div class="json-title-wrap">
+          <span class="tag tag-mint">JSON OUTPUT</span>
+          <h3>API RESPONSE PAYLOAD</h3>
+        </div>
+        <button id="copyJsonBtn" type="button" class="btn-mini bg-yellow">COPY JSON</button>
+      </div>
+      <div class="request-url" id="requestUrlPreview"></div>
+      <pre id="rawJson"></pre>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
